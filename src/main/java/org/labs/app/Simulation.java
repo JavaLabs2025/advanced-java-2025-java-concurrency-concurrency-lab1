@@ -30,7 +30,7 @@ public final class Simulation {
     private static final ProgrammaticOverrides OVERRIDES = new ProgrammaticOverrides(
             7,          // programmers (Integer)   e.g. 7
             null,          // waiters (Integer)       e.g. 2
-            1000L,          // totalPortions (Long)    e.g. 1000
+            5000L,          // totalPortions (Long)    e.g. 1000
             null, null,    // thinkMinMs, thinkMaxMs (Long)
             null, null,    // eatMinMs,   eatMaxMs   (Long)
             null,          // acquireTimeoutMs        (Long)
