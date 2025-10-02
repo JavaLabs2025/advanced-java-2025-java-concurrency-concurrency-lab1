@@ -1,5 +1,7 @@
 package org.labs.model;
 
+import org.labs.config.ExecutorType;
+
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -11,7 +13,7 @@ public class Restaurant {
     private final Waiter[] waiters;
     private final ExecutorService executor;
 
-    public Restaurant(int totalMeals, int numProgrammers, int numWaiters) {
+    public Restaurant(int totalMeals, int numProgrammers, int numWaiters, ExecutorType executorType) {
         // Создаем кухню
         this.kitchen = new Kitchen(totalMeals);
 
@@ -35,9 +37,9 @@ public class Restaurant {
             Waiter assignedWaiter = waiters[i % numWaiters];
             programmers[i] = new Programmer(i, leftSpoon, rightSpoon, assignedWaiter);
         }
-        // можно запустить executor на виртуальных потоках
-        //        this.executor = Executors.newVirtualThreadPerTaskExecutor();
-        this.executor = Executors.newFixedThreadPool(numProgrammers + numWaiters);
+
+        // Создаем executor по переданному типу
+        this.executor = createExecutor(executorType, numProgrammers, numWaiters);
     }
 
     // Ресторан работает так, что программисты перед поеданием супа просят официанта принести еду
@@ -96,5 +98,57 @@ public class Restaurant {
         System.out.printf("Average per programmer: %.2f meals%n", averageEaten);
         System.out.printf("Range: %d - %d meals%n", minEaten, maxEaten);
         System.out.printf("Difference: %d meals%n", maxEaten - minEaten);
+    }
+
+    public int getTotalMealsEaten() {
+        int totalEaten = 0;
+
+        for (Programmer programmer : programmers) {
+            int eaten = programmer.getMealsEaten();
+            totalEaten += eaten;
+        }
+        return totalEaten;
+    }
+
+    public int getEatenMealDifference() {
+        if (programmers == null || programmers.length == 0) {
+            return 0;
+        }
+
+        int minMeals = Integer.MAX_VALUE;
+        int maxMeals = Integer.MIN_VALUE;
+
+        for (Programmer programmer : programmers) {
+            int mealsEaten = programmer.getMealsEaten();
+            minMeals = Math.min(minMeals, mealsEaten);
+            maxMeals = Math.max(maxMeals, mealsEaten);
+        }
+
+        return maxMeals - minMeals;
+    }
+
+    private ExecutorService createExecutor(ExecutorType type, int numProgrammers, int numWaiters) {
+        switch (type) {
+            case VIRTUAL_THREADS:
+                System.out.println("Using Virtual Threads");
+                return Executors.newVirtualThreadPerTaskExecutor();
+
+            case FIXED_THREAD_POOL:
+                int poolSize = numProgrammers + numWaiters;
+                System.out.println("Using Fixed Thread Pool: " + poolSize + " threads");
+                return Executors.newFixedThreadPool(poolSize);
+
+            case CACHED_THREAD_POOL:
+                System.out.println("Using Cached Thread Pool");
+                return Executors.newCachedThreadPool();
+
+            case WORK_STEALING_POOL:
+                int parallelism = Math.max(1, Runtime.getRuntime().availableProcessors());
+                System.out.println("Using Work Stealing Pool: " + parallelism + " parallelism");
+                return Executors.newWorkStealingPool(parallelism);
+
+            default:
+                throw new IllegalArgumentException("Unknown executor type: " + type);
+        }
     }
 }

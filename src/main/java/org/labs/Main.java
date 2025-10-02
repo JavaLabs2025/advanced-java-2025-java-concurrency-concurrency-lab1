@@ -1,6 +1,7 @@
 package org.labs;
 
 import org.labs.config.AppConfig;
+import org.labs.config.ExecutorType;
 import org.labs.model.Restaurant;
 
 public class Main {
@@ -9,8 +10,8 @@ public class Main {
         int numProgrammers = AppConfig.getNumProgrammers();
         int numWaiters = AppConfig.getNumWaiters();
         int maxMeals = AppConfig.getMaxMeals();
-
-        Restaurant restaurant = new Restaurant(maxMeals, numProgrammers, numWaiters);
+        ExecutorType executorType = AppConfig.getExecutorType();
+        Restaurant restaurant = new Restaurant(maxMeals, numProgrammers, numWaiters, executorType);
 
         long startTime = System.currentTimeMillis();
         restaurant.startDinner();

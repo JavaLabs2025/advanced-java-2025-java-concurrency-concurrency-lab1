@@ -1,5 +1,6 @@
 package org.labs.model;
 
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
 
@@ -42,6 +43,7 @@ class Programmer implements Runnable {
 
     private void think() throws InterruptedException {
         System.out.println("Programmer " + id + " is thinking");
+        Thread.sleep(ThreadLocalRandom.current().nextInt(100, 200));
     }
 
     private void requestToEat() throws InterruptedException {
@@ -53,11 +55,8 @@ class Programmer implements Runnable {
         waiter.placeOrder(this);
 
         synchronized (this) {
-            while (!permissionToEat.get() && running && waiter.isKitchenOpen()) {
-                wait(200);
-                if (!permissionToEat.get() && waiter.isKitchenOpen()) {
-                    waiter.placeOrder(this);
-                }
+            if (!permissionToEat.get()) {
+                wait(5000); // Долгий таймаут, просто чтобы не блокировать навсегда
             }
         }
 
@@ -72,6 +71,8 @@ class Programmer implements Runnable {
         firstSpoon.acquire();
         try {
             secondSpoon.acquire();
+
+            Thread.sleep(ThreadLocalRandom.current().nextInt(100, 200));
             try {
                 System.out.println("Programmer " + id + " is eating (" + (mealsEaten.get() + 1) + " meal)");
                 mealsEaten.incrementAndGet();

@@ -26,6 +26,7 @@ public class AppConfig {
         props.setProperty("num.programmers", "7");
         props.setProperty("num.waiters", "3");
         props.setProperty("max.meals", "1_000_000");
+        props.setProperty("executor.type", "VIRTUAL_THREADS");
     }
 
     public static int getNumProgrammers() {
@@ -38,5 +39,14 @@ public class AppConfig {
 
     public static int getMaxMeals() {
         return Integer.parseInt(props.getProperty("max.meals"));
+    }
+
+    public static ExecutorType getExecutorType() {
+        try {
+            return ExecutorType.valueOf(props.getProperty("executor.type").toUpperCase());
+        } catch (IllegalArgumentException e) {
+            System.err.println("Invalid executor type in config, using VIRTUAL_THREADS");
+            return ExecutorType.VIRTUAL_THREADS;
+        }
     }
 }
