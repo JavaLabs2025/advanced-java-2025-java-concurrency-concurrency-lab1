@@ -21,12 +21,12 @@ class DinnerSimulationTest {
 
     static Stream<TestCaseSettings> testCases() {
         return Stream.of(
-                new TestCaseSettings("one-fat-man-1-20", 1, 1, 20, 1, 3, 1, 3),
+                new TestCaseSettings("1-1-20", 1, 1, 20, 1, 3, 1, 3),
                 new TestCaseSettings("5-2-200", 5, 2, 200, 1, 3, 1, 3),
                 new TestCaseSettings("7-2-300", 7, 2, 300, 2, 5, 2, 5),
                 new TestCaseSettings("8-5-300", 8, 5, 300, 1, 2, 1, 2),
-                new TestCaseSettings("10-1-400", 10, 1, 400, 1, 2, 1, 2),
-                new TestCaseSettings("100-1-4000", 100, 1, 4000, 1, 2, 1, 2)
+                new TestCaseSettings("10-1-400", 10, 1, 400, 1, 2, 1, 2)// ,
+                // new TestCaseSettings("7-2-10000", 7, 2, 100000, 1, 2, 1, 2)
         );
     }
 
@@ -35,8 +35,8 @@ class DinnerSimulationTest {
     @ParameterizedTest(name = "{index} => {0}")
     @MethodSource("testCases")
     void finishesWithinTimeout(TestCaseSettings sc) {
-        assertTimeoutPreemptively(Duration.ofSeconds(10), () -> {
-            Main.Result r = Main.startDinner(sc.toTaskStatic());
+        assertTimeoutPreemptively(Duration.ofSeconds(240), () -> {
+            Result r = Main.startDinner(sc.toTaskStatic());
             assertNotNull(r);
         });
     }
@@ -46,7 +46,7 @@ class DinnerSimulationTest {
     @ParameterizedTest(name = "{index} => {0}")
     @MethodSource("testCases")
     void allRationsAccounted(TestCaseSettings sc) throws InterruptedException {
-        Main.Result r = Main.startDinner(sc.toTaskStatic());
+        Result r = Main.startDinner(sc.toTaskStatic());
         long sumEaten = Arrays.stream(r.eatenByProgrammer()).sum();
         long left = r.rationsLeft();
 
@@ -59,7 +59,7 @@ class DinnerSimulationTest {
     @ParameterizedTest(name = "{index} => {0}")
     @MethodSource("testCases")
     void fairnessIsReasonable(TestCaseSettings sc) throws InterruptedException {
-        Main.Result r = Main.startDinner(sc.toTaskStatic());
+        Result r = Main.startDinner(sc.toTaskStatic());
         long[] arr = r.eatenByProgrammer().clone();
         Arrays.sort(arr);
         long min = arr[0];

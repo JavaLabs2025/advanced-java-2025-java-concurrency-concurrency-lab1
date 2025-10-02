@@ -11,8 +11,12 @@ import java.util.concurrent.atomic.LongAdder;
 import java.util.Arrays;
 
 public class Main {
-    public record Result(long[] eatenByProgrammer, long totalEaten, long rationsLeft) { }
-
+    /**
+     * Точка входа в программу. Здесь задаются параметры выполняемыой программы (см. TaskStatic), вызывается выполнение программы,
+     * собираются результаты и выводятся в консоль
+     * @param args Не используется, так как статика задаётся хард-кодом внутри самого метода
+     * @throws InterruptedException Просто висит
+     */
     public static void main(String[] args) throws InterruptedException {
         TaskStatic ts = new TaskStatic( //
                 1,   // programmersCount
@@ -27,15 +31,22 @@ public class Main {
         Result r = startDinner(ts);
 
         Map<Integer, Long> rationEatenStats = new LinkedHashMap<>();
-        for (int i = 0; i < r.eatenByProgrammer.length; i++) {
-            rationEatenStats.put(i, r.eatenByProgrammer[i]);
+        for (int i = 0; i < r.eatenByProgrammer().length; i++) {
+            rationEatenStats.put(i, r.eatenByProgrammer()[i]);
         }
 
         System.out.println("Rations eaten by each programmer - " + rationEatenStats);
-        System.out.println("Rations eaten totally - " + r.totalEaten);
-        System.out.println("Rations left - " + r.rationsLeft);
+        System.out.println("Rations eaten totally - " + r.totalEaten());
+        System.out.println("Rations left - " + r.rationsLeft());
     }
 
+    /**
+     * Основной выполняющий метод, вызывается из мейна. Здесь задаются необходимые объекты, по типу ложек и шкафа с едой
+     * и происходит само выполнение программы, с досугом рационного возъедания и болтовнёй
+     * @param ts Настройки программы (статика)
+     * @return Результат обеда
+     * @throws InterruptedException Зачем-то пробрасывается
+     */
     public static Result startDinner(TaskStatic ts) throws InterruptedException {
         RationShelf rs = new RationShelf(ts.getRationsCount());
         Waiters w = new Waiters(ts.getWaitersCount());
@@ -50,38 +61,39 @@ public class Main {
             s[i] = new Spoon(i);
         }
 
-        ExecutorService programmersExec = Executors.newFixedThreadPool(n);
-        List<Programmer> programmersList = new ArrayList<>(n);
+        try (ExecutorService programmersExec = Executors.newFixedThreadPool(n)) {
+            List<Programmer> programmersList = new ArrayList<>(n);
 
-        try {
-            for (int i = 0; i < n; i++) {
-                Spoon l = s[i];
-                Spoon r = s[(i + 1) % n];
-                Programmer p = new Programmer(l, r, rs, w, ts, la[i]);
-                programmersList.add(p);
-                programmersExec.submit(p);
-            }
+            try {
+                for (int i = 0; i < n; i++) {
+                    Spoon l = s[i];
+                    Spoon r = s[(i + 1) % n];
+                    Programmer p = new Programmer(l, r, rs, w, ts, la[i]);
+                    programmersList.add(p);
+                    programmersExec.submit(p);
+                }
 
-            while (rs.getRationleft().get() > 0) {
-                Thread.sleep(TaskStatic.ProjectConfig.WAIT_UNTIL_RATION_SHELF_IS_EMPTY);
+                while (rs.getLeftRations().get() > 0) {
+                    Thread.sleep(TaskStatic.ProjectConfig.WAIT_UNTIL_RATION_SHELF_IS_EMPTY);
+                }
+            } finally {
+                for (Programmer p : programmersList) {
+                    p.stop();
+                }
+                programmersExec.shutdownNow();
+                programmersExec.awaitTermination(3, TimeUnit.SECONDS);
             }
-        } finally {
-            for (Programmer p : programmersList) {
-                p.stop();
-            }
-            programmersExec.shutdownNow();
-            programmersExec.awaitTermination(3, TimeUnit.SECONDS);
         }
 
-        long[] eaten = new long[n];
+        long[] ratinosEaten = new long[n];
         long total = 0;
         for (int i = 0; i < n; i++) {
-            eaten[i] = la[i].sum();
-            total += eaten[i];
+            ratinosEaten[i] = la[i].sum();
+            total += ratinosEaten[i];
         }
-        long left = rs.getRationleft().get();
+        long left = rs.getLeftRations().get();
 
-        return new Result(eaten, total, left);
+        return new Result(ratinosEaten, total, left);
     }
 
 }

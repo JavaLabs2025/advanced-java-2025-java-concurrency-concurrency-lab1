@@ -3,6 +3,9 @@ package org.labs;
 import java.util.Random;
 import java.util.concurrent.atomic.LongAdder;
 
+/**
+ * Класс программистов, которые будут конкурентно есть еду
+ */
 public class Programmer implements Runnable {
     private final Spoon leftSpoon;
     private final Spoon rightSpoon;
@@ -30,6 +33,9 @@ public class Programmer implements Runnable {
         this.r = new Random();
     }
 
+    /**
+     * Метод поедания еды программистом, здесь происходит периодическая болтовня, взятие ложек и поедание рационов
+     */
     @Override
     public void run() {
         while (running) {
@@ -60,14 +66,26 @@ public class Programmer implements Runnable {
         }
     }
 
+    /**
+     * Метод для болтовни, программист будет болтать какое-то случайное время, в рамках заданных настроек
+     * @throws InterruptedException
+     */
     private void talkAboutTeachers() throws InterruptedException {
         action(ts.getTalkTimeMillisMin(), ts.getTalkTimeMillisMax());
     }
 
+    /**
+     * То же самое, что и talkAboutTeachers, только для поедания еды (работает с другим временем)
+     * @throws InterruptedException
+     */
     private void eatRation() throws InterruptedException {
         action(ts.getEatTimeMillisMin(), ts.getEatTimeMillisMax());
     }
 
+    /**
+     * Метод проверки, что программист будет брать две ложки, которые лежат рядом с ним
+     * @return Объект-хелпер с двумя ложками, которые может взять программист
+     */
     private TwoSpoons checkSpoons() {
         if (leftSpoon.getSpoonIndex() < rightSpoon.getSpoonIndex()) {
             return new TwoSpoons(leftSpoon, rightSpoon);
@@ -76,6 +94,12 @@ public class Programmer implements Runnable {
         }
     }
 
+    /**
+     * Метод выполнения каког-то действия - есть или болтать
+     * @param minMs Минимальное время выполнения действия
+     * @param maxMs Максимальное время выполнения действия
+     * @throws InterruptedException
+     */
     private void action(long minMs, long maxMs) throws InterruptedException {
         long span = Math.max(0, maxMs - minMs);
 
@@ -91,15 +115,21 @@ public class Programmer implements Runnable {
         }
     }
 
+    /**
+     * Метод для взятия ложек, проверяем можем ли мы взять обе ложки в каком-то временном интервале.
+     * Если нет, то возвращаем обе ложки
+     * @param sp Набор ложек, которые мы можем взять
+     * @return исход взятия обеих ложек (true если взяли обе
+     * @throws InterruptedException
+     */
     private boolean acquireSpoonsOrBackoff(TwoSpoons sp) throws InterruptedException {
         sp.first.use();
         boolean gotSecond;
         try {
             long waitMs = TaskStatic.ProjectConfig.PROGRAMMER_WAIT_TIME;
-            gotSecond = sp.second.useTimeouted(waitMs);
+            gotSecond = sp.second.useWithTimeOut(waitMs);
             if (!gotSecond) {
                 sp.first.put();
-                tryLater();
                 return false;
             }
             return true;
@@ -109,10 +139,15 @@ public class Programmer implements Runnable {
         }
     }
 
+    /**
+     * Возможность позвать свободного оффицианта и взять у него рацион
+     * @return Исход возможности взятия рациона
+     * @throws InterruptedException
+     */
     private boolean takePortionWithWaiter() throws InterruptedException {
         w.takeWaiter();
         try {
-            if (!rs.eatRation()) {
+            if (!rs.takeRation()) {
                 return false;
             }
             eatRation();
@@ -123,17 +158,20 @@ public class Programmer implements Runnable {
         }
     }
 
+    /**
+     * Возврат обеих ложек
+     * @param sp Набор ложек конкретного программиста
+     */
     private void returnSpoons(TwoSpoons sp) {
         sp.second.put();
         sp.first.put();
     }
 
+    /**
+     * Стоп выполнения досуга поедания рациона
+     */
     public void stop() {
         running = false;
-    }
-
-    private void tryLater() throws InterruptedException {
-        Thread.sleep(r.nextInt(1, TaskStatic.ProjectConfig.PROGRAMMER_WAIT_TIME + 1));
     }
 }
 

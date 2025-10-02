@@ -56,7 +56,7 @@ public class TaskStatic {
     }
 
     public static class ProjectConfig {
-        public static final int PROGRAMMER_WAIT_TIME = 5;
-        public static final int WAIT_UNTIL_RATION_SHELF_IS_EMPTY = 30;
+        public static final int PROGRAMMER_WAIT_TIME = 3;
+        public static final int WAIT_UNTIL_RATION_SHELF_IS_EMPTY = 50;
     }
 }

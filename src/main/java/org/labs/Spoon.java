@@ -16,7 +16,7 @@ public class Spoon {
         return spoonIndex;
     }
 
-    public boolean useTimeouted(long timeoutMillis) throws InterruptedException {
+    public boolean useWithTimeOut(long timeoutMillis) throws InterruptedException {
         return lock.tryLock(timeoutMillis, TimeUnit.MILLISECONDS);
     }
 

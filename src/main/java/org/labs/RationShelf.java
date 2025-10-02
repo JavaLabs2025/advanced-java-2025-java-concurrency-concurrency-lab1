@@ -2,26 +2,37 @@ package org.labs;
 
 import java.util.concurrent.atomic.AtomicLong;
 
+/**
+ * Шкаф со всеми рационами
+ */
 public class RationShelf {
-    private final AtomicLong rationleft;
+    private final AtomicLong rationLeft;
 
-    public RationShelf(long rationleft) {
-        this.rationleft = new AtomicLong(rationleft);
+    public RationShelf(long rationLeft) {
+        this.rationLeft = new AtomicLong(rationLeft);
     }
 
-    public boolean eatRation() {
+    /**
+     * Метод для взятия рациона, если ещё есть остатки
+     * @return Исход попытки взятия рациона
+     */
+    public boolean takeRation() {
         while (true) {
-            long curCount = rationleft.get();
+            long curCount = rationLeft.get();
             if (curCount <= 0) {
                 return false;
             }
-            if (rationleft.compareAndSet(curCount, curCount - 1)) {
+            if (rationLeft.compareAndSet(curCount, curCount - 1)) {
                 return true;
             }
         }
     }
 
-    public AtomicLong getRationleft() {
-        return rationleft;
+    /**
+     * Получить число оставшихся рационов
+     * @return Число оставшихся рационов
+     */
+    public AtomicLong getLeftRations() {
+        return rationLeft;
     }
 }
