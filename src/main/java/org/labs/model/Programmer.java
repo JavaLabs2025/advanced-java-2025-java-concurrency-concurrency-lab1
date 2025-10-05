@@ -1,5 +1,6 @@
 package org.labs.model;
 
+import java.util.Comparator;
 import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.atomic.AtomicInteger;
@@ -97,6 +98,10 @@ class Programmer implements Runnable {
         synchronized (this) {
             notifyAll();
         }
+    }
+
+    public static Comparator<Programmer> getMealsEatenComparator() {
+        return Comparator.comparingInt(Programmer::getMealsEaten);
     }
 
     public int getMealsEaten() { return mealsEaten.get(); }

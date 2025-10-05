@@ -1,17 +1,19 @@
 package org.labs.model;
 
-import java.util.concurrent.LinkedBlockingQueue;
+import java.util.Collection;
+import java.util.PriorityQueue;
+import java.util.concurrent.PriorityBlockingQueue;
 
 public class Waiter implements Runnable {
     private final int id;
     private final Kitchen kitchen;
-    private final LinkedBlockingQueue<Programmer> programmerQueue;
+    private final PriorityBlockingQueue<Programmer> programmerQueue;
     private volatile boolean running = true;
 
     public Waiter(int id, Kitchen kitchen) {
         this.id = id;
         this.kitchen = kitchen;
-        this.programmerQueue = new LinkedBlockingQueue<>();
+        this.programmerQueue = new PriorityBlockingQueue<>(10, Programmer.getMealsEatenComparator());
     }
 
     public void placeOrder(Programmer programmer) {
