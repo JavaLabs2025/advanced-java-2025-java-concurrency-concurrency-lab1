@@ -20,7 +20,7 @@ public class Main {
     public static void main(String[] args) throws InterruptedException {
         TaskStatic ts = new TaskStatic( //
                 1,   // programmersCount
-                1,    // waitersCount
+                1,   // waitersCount
                 20,  // rationsCount
                 1,   // eatTimeMillisMin
                 3,   // eatTimeMillisMax
@@ -49,25 +49,25 @@ public class Main {
      */
     public static Result startDinner(TaskStatic ts) throws InterruptedException {
         RationShelf rs = new RationShelf(ts.getRationsCount());
-        Waiters w = new Waiters(ts.getWaitersCount());
+        Waiters w = new Waiters(ts.getWaitersCount(), ts.getProgrammersCount());
 
-        int n = ts.getProgrammersCount();
+        int programmersCount = ts.getProgrammersCount();
 
-        LongAdder[] la = new LongAdder[n];
+        LongAdder[] la = new LongAdder[programmersCount];
         Arrays.setAll(la, _ -> new LongAdder());
 
-        Spoon[] s = new Spoon[n];
-        for (int i = 0; i < n; i++) {
+        Spoon[] s = new Spoon[programmersCount];
+        for (int i = 0; i < programmersCount; i++) {
             s[i] = new Spoon(i);
         }
 
-        try (ExecutorService programmersExec = Executors.newFixedThreadPool(n)) {
-            List<Programmer> programmersList = new ArrayList<>(n);
+        try (ExecutorService programmersExec = Executors.newVirtualThreadPerTaskExecutor()) {
+            List<Programmer> programmersList = new ArrayList<>(programmersCount);
 
             try {
-                for (int i = 0; i < n; i++) {
+                for (int i = 0; i < programmersCount; i++) {
                     Spoon l = s[i];
-                    Spoon r = s[(i + 1) % n];
+                    Spoon r = s[(i + 1) % programmersCount];
                     Programmer p = new Programmer(l, r, rs, w, ts, la[i]);
                     programmersList.add(p);
                     programmersExec.submit(p);
@@ -81,19 +81,18 @@ public class Main {
                     p.stop();
                 }
                 programmersExec.shutdownNow();
-                programmersExec.awaitTermination(3, TimeUnit.SECONDS);
             }
         }
 
-        long[] ratinosEaten = new long[n];
+        long[] rationsEaten = new long[programmersCount];
         long total = 0;
-        for (int i = 0; i < n; i++) {
-            ratinosEaten[i] = la[i].sum();
-            total += ratinosEaten[i];
+        for (int i = 0; i < programmersCount; i++) {
+            rationsEaten[i] = la[i].sum();
+            total += rationsEaten[i];
         }
         long left = rs.getLeftRations().get();
 
-        return new Result(ratinosEaten, total, left);
+        return new Result(rationsEaten, total, left);
     }
 
 }

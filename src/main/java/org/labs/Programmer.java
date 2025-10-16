@@ -1,6 +1,6 @@
 package org.labs;
 
-import java.util.Random;
+import java.util.concurrent.ThreadLocalRandom;
 import java.util.concurrent.atomic.LongAdder;
 
 /**
@@ -12,7 +12,6 @@ public class Programmer implements Runnable {
     private final RationShelf rs;
     private final Waiters w;
     private final TaskStatic ts;
-    private final Random r;
     private final LongAdder stats;
     private volatile boolean running = true;
 
@@ -30,7 +29,6 @@ public class Programmer implements Runnable {
         this.w = waiters;
         this.ts = taskStatic;
         this.stats = stats;
-        this.r = new Random();
     }
 
     /**
@@ -41,28 +39,56 @@ public class Programmer implements Runnable {
         while (running) {
             try {
                 talkAboutTeachers();
-
-                TwoSpoons sp = checkSpoons();
-                boolean gotSecond = acquireSpoonsOrBackoff(sp);
-                if (!gotSecond) {
-                    continue;
-                }
-
+                w.takeWaiter(stats);
                 try {
-                    boolean portionTaken = takePortionWithWaiter();
-                    if (!portionTaken) {
-                        running = false;
+                    TwoSpoons sp = checkSpoons();
+                    if (tryTakeSpoons(sp)) {
+                        try {
+                            if (!rs.takeRation()) {
+                                running = false;
+                                continue;
+                            }
+                            eatRation();
+                            stats.increment();
+                        } finally {
+                            returnSpoons(sp);
+                        }
                     }
                 } finally {
-                    returnSpoons(sp);
+                    w.letWaiterGo();
                 }
-
             } catch (InterruptedException ie) {
                 Thread.currentThread().interrupt();
                 break;
             } catch (Throwable t) {
                 System.out.println("[programmer.run] throwable error - " + t.getMessage());
             }
+        }
+    }
+
+    /**
+     * Метод для взятия ложек, проверяем можем ли мы взять обе ложки в каком-то временном интервале.
+     * Если нет, то возвращаем обе ложки
+     * @param sp Набор ложек, которые мы можем взять
+     * @return исход взятия обеих ложек (true если взяли обе
+     * @throws InterruptedException
+     */
+    private boolean tryTakeSpoons(TwoSpoons sp) throws InterruptedException {
+        long waitTime = TaskStatic.ProjectConfig.PROGRAMMER_WAIT_TIME;
+        if (!sp.first.useWithTimeOut(waitTime)) {
+            return false;
+        }
+        boolean gotSecond;
+        try {
+            gotSecond = sp.second.useWithTimeOut(waitTime);
+            if (!gotSecond) {
+                sp.first.put();
+                return false;
+            }
+            return true;
+        } catch (InterruptedException ie) {
+            sp.first.put();
+            throw ie;
         }
     }
 
@@ -107,35 +133,11 @@ public class Programmer implements Runnable {
         if (span == 0) {
             ms = minMs;
         } else {
-            ms = minMs + r.nextLong(span);
+            ms = minMs + ThreadLocalRandom.current().nextLong(span);
         }
 
         if (ms > 0) {
             Thread.sleep(ms);
-        }
-    }
-
-    /**
-     * Метод для взятия ложек, проверяем можем ли мы взять обе ложки в каком-то временном интервале.
-     * Если нет, то возвращаем обе ложки
-     * @param sp Набор ложек, которые мы можем взять
-     * @return исход взятия обеих ложек (true если взяли обе
-     * @throws InterruptedException
-     */
-    private boolean acquireSpoonsOrBackoff(TwoSpoons sp) throws InterruptedException {
-        sp.first.use();
-        boolean gotSecond;
-        try {
-            long waitMs = TaskStatic.ProjectConfig.PROGRAMMER_WAIT_TIME;
-            gotSecond = sp.second.useWithTimeOut(waitMs);
-            if (!gotSecond) {
-                sp.first.put();
-                return false;
-            }
-            return true;
-        } catch (InterruptedException ie) {
-            sp.first.put();
-            throw ie;
         }
     }
 
@@ -145,7 +147,7 @@ public class Programmer implements Runnable {
      * @throws InterruptedException
      */
     private boolean takePortionWithWaiter() throws InterruptedException {
-        w.takeWaiter();
+        w.takeWaiter(stats);
         try {
             if (!rs.takeRation()) {
                 return false;

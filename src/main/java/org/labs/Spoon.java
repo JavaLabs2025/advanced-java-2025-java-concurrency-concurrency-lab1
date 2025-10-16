@@ -20,10 +20,6 @@ public class Spoon {
         return lock.tryLock(timeoutMillis, TimeUnit.MILLISECONDS);
     }
 
-    public void use() {
-        lock.lock();
-    }
-
     public void put() {
         if (lock.isHeldByCurrentThread()) {
             lock.unlock();
